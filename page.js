@@ -15,7 +15,7 @@ const bouton = (t, className, f) => { const b = el('button', t, { type: 'button'
 const { LIEUX } = FR; for (const [id, s] of Object.entries(SUPPLEMENTS)) Object.assign(LIEUX[id], s);
 export const VISITE = ['gare', 'labo', 'usine', 'maison', 'ecole', 'enr'].filter(id => !LIEUX[id].masque);
 let C = FR, langue = 'fr', mots = MOTS.fr, actif = null;
-const DOSSIER = { eolien: 'eolienne', solaire: 'panneau', maison: 'maison', batterie: 'batterie', gare: 'ter' };
+const DOSSIER = { eolien: 'eolienne', solaire: 'panneau', maison: 'maison', batterie: 'batterie', gare: 'ter', labo: 'labo' };
 /** « de » et « vers » : deux arrêts voisins ; « k » : l'avancée de l'un à l'autre, de 0 à 1. */
 export const etapeDe = id => LIEUX[id]?.etape ?? id;
 export const ARRETS = ['profil', ...VISITE, 'parcours', 'contact'], defilement = { de: 0, vers: 0, k: 0, heure: null, saut: 0, planche: null };
