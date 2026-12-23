@@ -38,7 +38,7 @@ const LARGES = { profil: { c: [-.1, .5, -.1], l: 17.6, h: 12.6, dir: [1, .74, 1]
 let L = 0, H = 0; const etroit = () => L <= 800;
 function vueDe(id) {
   const l = LIEUX[id], g = LARGES[id], libre = etat.libre, tel = etroit(), ht = innerHeight;
-  const x0 = tel || libre ? 0 : { profil: 540, parcours: 600 }[id] ?? 480, x1 = L - (tel || libre ? 0 : l ? 190 : 20), y0 = libre ? 60 : tel ? (l ? 105 : 70) : 80, y1 = libre ? ht - 80 : tel ? ht * (id === 'profil' ? .38 : .52) : ht - 30;
+  const x0 = tel || libre ? 0 : { profil: 540, parcours: 600 }[id] ?? 480, x1 = L - (tel || libre ? 0 : l ? 250 : 20), y0 = libre ? 60 : tel ? (l ? 105 : 70) : 80, y1 = libre ? ht - 80 : tel ? ht * (id === 'profil' ? .38 : .52) : ht - 30;
   const c = V(...(l ? l.vue.slice(0, 3) : g.c)), larg = l ? l.vue[3] * 1.12 : tel ? 15 : g.l, haut = l ? l.vue[3] * .8 : tel ? 10.5 : g.h, upp = Math.max(larg / (x1 - x0), haut / (y1 - y0)), dir = V(...(l ? l.dir ?? [1, .74, 1] : g.dir)).normalize();
   const droite = V(0, 1, 0).cross(dir).normalize(), haute = dir.clone().cross(droite); c.addScaledVector(droite, -((x0 + x1) / 2 - L / 2) * upp).addScaledVector(haute, -(H / 2 - (y0 + y1) / 2) * upp);
   return { c, dir, d: upp * H / (Math.tan(camera.fov * Math.PI / 360) * 2) };
@@ -65,7 +65,8 @@ function explorer(oui) {
   else { orbite.enabled = false; const p = camera.position.clone().sub(orbite.target), d = p.length(); saut = { de: { c: orbite.target.clone(), d, dir: p.normalize() }, t: 0 }; courante = saut.de; }
 }
 addEventListener('keydown', e => { if (e.key === 'Escape') explorer(false); });
-const pins = Object.keys(LIEUX).filter(id => M.lieux[id] && !LIEUX[id].masque).map(id => { const b = document.createElement('button'); b.type = 'button'; b.textContent = nomDe(id); b.addEventListener('click', () => { explorer(false); visiter(id); }); $('pins').append(b); return { id, b }; });
+// Une étiquette par projet, au-dessus de son bâtiment ; celle des énergies renouvelables est sur les éoliennes.
+const PIN = { enr: 'eolien' }, pins = VISITE.map(id => { const b = document.createElement('button'); b.type = 'button'; b.textContent = nomDe(id); b.addEventListener('click', () => { explorer(false); visiter(id); }); $('pins').append(b); return { id, b, lieu: M.lieux[PIN[id] ?? id] }; });
 addEventListener('langue', () => { nommer(); pins.forEach(p => { p.b.textContent = nomDe(p.id); }); });
 
 // --- Train : un tour en 50 s environ, arrêt de 5 s en gare
@@ -92,7 +93,10 @@ function image(dt) {
   rendu.shadowMap.needsUpdate = n++ % (allege ? 5 : 2) === 0; rendu.render(scene, camera);
   // étiquettes : en haut de page et pendant l'exploration
   const accueil = !etat.libre && !etroit() && defilement.de === 0 && scrollY < 200 && !saut, gauche = 580;
-  for (const { id, b } of pins) { tmp.copy(M.lieux[id]).project(camera); const x = (tmp.x + 1) / 2 * L, y = (1 - tmp.y) / 2 * H - 14; b.style.visibility = tmp.z < 1 && y > 100 && (etat.libre || (accueil && x > gauche)) ? 'visible' : 'hidden'; b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; }
+  const ici = !etat.libre && !saut ? ARRETS[defilement.k > .5 ? defilement.vers : defilement.de] : null;
+  for (const { id, b, lieu } of pins) { tmp.copy(lieu).project(camera); let x = (tmp.x + 1) / 2 * L; const y = Math.max((1 - tmp.y) / 2 * H - 14, id === ici ? (etroit() ? 152 : 104) : 0);
+    if (id === ici && etroit() && y < 190) x = Math.min(x, L - 140 - b.offsetWidth / 2); // sans passer sous « Explorer l'île »
+    b.style.visibility = tmp.z < 1 && y > 100 && (etat.libre || (accueil && x > gauche) || id === ici) ? 'visible' : 'hidden'; b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; }
 }
 T.d = M.arretGare - 7; taille(true); eclairer(heureDe(0));
 let avant = 0; rendu.setAnimationLoop(t => { const dt = Math.min(.05, (t - avant) / 1000); if (!defilement.planche) { mesurerCadence(t - avant); image(dt); } avant = t; });

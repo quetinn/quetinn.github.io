@@ -11,9 +11,8 @@ const $ = i => document.getElementById(i), etroit = matchMedia('(max-width: 800p
 const insecable = t => t.replace(/ (?=[:;?!%€»](?:[\s.,)]|$))/g, '\u00a0');
 const el = (n, texte, o = {}, ...enfants) => { const e = Object.assign(document.createElement(n), o); if (texte != null) e.textContent = insecable(texte); e.append(...enfants.filter(Boolean)); return e; };
 const bouton = (t, className, f) => { const b = el('button', t, { type: 'button', className }); b.addEventListener('click', f); return b; };
-/** Ordre de la visite : les recherches et le stage d'abord, puis les projets personnels, enfin le projet de cours. */
-const { LIEUX } = FR; for (const [id, s] of Object.entries(SUPPLEMENTS)) Object.assign(LIEUX[id], s);
-export const VISITE = ['gare', 'labo', 'usine', 'maison', 'ecole', 'enr'].filter(id => !LIEUX[id].masque);
+const { LIEUX, GROUPES } = FR; for (const [id, s] of Object.entries(SUPPLEMENTS)) Object.assign(LIEUX[id], s);
+export const VISITE = Object.values(GROUPES).flat().filter(id => !LIEUX[id].masque);
 let C = FR, langue = 'fr', mots = MOTS.fr, actif = null;
 const DOSSIER = { eolien: 'eolienne', solaire: 'panneau', maison: 'maison', batterie: 'batterie', gare: 'ter', labo: 'labo' };
 /** « de » et « vers » : deux arrêts voisins ; « k » : l'avancée de l'un à l'autre, de 0 à 1. */
@@ -24,7 +23,7 @@ const externe = ([t, href], second) => el('a', t, { href, target: '_blank', rel:
 // --- Contenu
 function projet(id) {
   const l = C.LIEUX[id];
-  return [l.prevu && el('p', mots.bientot, { className: 'bientot' }), el('h2', l.titre ?? l.projet), el('p', l.texte), l.preuve && el('p', l.preuve, { className: 'preuve' }), l.detail && el('details', null, {}, el('summary', mots.suite), ...l.detail.flatMap(([t, d]) => [el('h3', t), el('p', d)])), id === 'enr' && journee(),
+  return [el('p', mots[GROUPES.perso.includes(id) ? 'perso' : 'recherche'], { className: 'groupe' }), l.prevu && el('p', mots.bientot, { className: 'bientot' }), el('h2', l.titre ?? l.projet), el('p', l.texte), l.preuve && el('p', l.preuve, { className: 'preuve' }), l.detail && el('details', null, {}, el('summary', mots.suite), ...l.detail.flatMap(([t, d]) => [el('h3', t), el('p', d)])), id === 'enr' && journee(),
     l.outil && externe(l.outil), l.planche && bouton(mots.en3d + l.planche, 'lien' + (l.outil ? ' second' : ''), () => ouvrirPlanche(id)),
     l.planches && el('div', null, { className: 'machines' }, el('p', mots.machines3d), ...l.planches.map(m => bouton(C.LIEUX[m].nom, 'lien second', () => ouvrirPlanche(m))))];
 }
@@ -36,11 +35,16 @@ function journee() {
 }
 const lienVers = (id, t, className = '') => el('a', t, { href: '#' + id, className });
 const CARTES = {
-  profil: () => [el('div', null, { className: 'tete' }, el('div', null, {}, el('h1', 'Noé Quetin'), el('p', C.PROFIL.phrase, { className: 'phrase' })), el('img', null, { src: PHOTO, alt: mots.portrait, width: 116, height: 145 })), ...C.PROFIL.texte.map(t => el('p', t)), lienVers('projets', mots.voirProjets, 'lien'), el('div', null, { className: 'paire' }, cv(), lienVers('contact', mots.ecrire, 'lien second'))],
+  profil: () => [el('div', null, { className: 'tete' }, el('div', null, {}, el('h1', 'Noé Quetin'), el('p', C.PROFIL.phrase, { className: 'phrase' })), el('img', null, { src: PHOTO, alt: mots.portrait, width: 116, height: 145 })), ...C.PROFIL.texte.map(t => el('p', t)), el('p', mots.chaqueLieu, { className: 'chaque' }), lienVers('projets', mots.voirProjets, 'lien'), el('div', null, { className: 'paire' }, cv(), lienVers('contact', mots.ecrire, 'lien second'))],
   ...Object.fromEntries(VISITE.map(id => [id, () => projet(id)])),
-  parcours: () => [el('h2', mots.monParcours), cv(), el('ol', null, { id: 'etapes' }, ...C.PARCOURS.map(p => el('li', null, {}, el('p', p.quand, { className: 'quand' }), el('h3', p.quoi), el('p', p.ou), p.texte && el('p', p.texte), VISITE.includes(p.lieu) && lienVers(p.lieu, mots.surIle, 'voir')))), el('dl', null, {}, ...C.PROFIL.savoir.flatMap(([a, b]) => [el('dt', a), el('dd', b)]))],
+  parcours: () => [el('h2', mots.monParcours), cv(), ...['experience', 'formation'].flatMap(t => [el('h3', mots[t], { className: 'rubrique' }), el('ol', null, { className: 'etapes' }, ...C.PARCOURS.filter(p => p.type === t).map(p => el('li', null, {}, etape(p))))]), el('h3', mots.competences, { className: 'rubrique' }), el('dl', null, {}, ...C.PROFIL.savoir.flatMap(([a, b]) => [el('dt', a), el('dd', b)]))],
   contact: () => [el('h2', mots.ecrire), el('p', mots.texteContact), ...mail(), externe(C.PROFIL.liens[0], true), externe(C.PROFIL.liens[1], true), cv(), lienVers('profil', mots.haut, 'lien second')],
 };
+/** Une étape du parcours : elle se déplie sur place dès qu'il y a quelque chose à lire. */
+function etape(p) {
+  const tete = [el('span', p.quand, { className: 'quand' }), el('strong', p.quoi), el('span', p.ou)], suite = [...[p.texte, ...p.detail ?? []].filter(Boolean).map(t => el('p', t)), VISITE.includes(p.lieu) && lienVers(p.lieu, mots.surIle, 'voir')].filter(Boolean);
+  return suite.length ? el('details', null, {}, el('summary', null, {}, el('span', null, { className: 'tete-etape' }, ...tete)), ...suite) : el('div', null, { className: 'tete-etape' }, ...tete);
+}
 /** L'adresse reste lisible et copiable, pour qui n'a pas de logiciel de messagerie réglé. */
 function mail() {
   const adresse = C.PROFIL.mail.join('@'), copier = bouton(mots.copier, 'lien second', async () => {
@@ -51,11 +55,12 @@ function mail() {
 /** Le CV se télécharge sur le site en ligne ; dans le prototype, le bouton l'explique. */
 function cv() { return EN_LIGNE ? el('a', mots.cv, { href: C.CV.fichier, download: C.CV.nom, className: 'lien second' }) : bouton(mots.cv, 'lien second', e => { e.target.textContent = mots.cvAttente; }); }
 $('page').append(...ARRETS.map(id => el('section', null, { id }, el('div', null, { className: 'carte' }))));
-$('lieux').append(...VISITE.map(id => lienVers(id, '')));
+$('lieux').append(...Object.entries(GROUPES).flatMap(([g, ids]) => [el('p', '', { id: 'groupe-' + g }), ...ids.filter(id => VISITE.includes(id)).map(id => lienVers(id, ''))]));
+const liens = [...$('lieux').querySelectorAll('a')]; for (const id of GROUPES.perso) if (VISITE.includes(id)) $(id).classList.add('petit');
 const cartes = ARRETS.map(id => $(id).firstElementChild);
 async function parler(l) {
   langue = l; mots = MOTS[l]; C = l === 'fr' ? FR : { ...FR, ...await import(`./lieux.${l}.js`) }; if (l === 'en') for (const [id, s] of Object.entries(SUPPLEMENTS_EN)) Object.assign(C.LIEUX[id], s); document.documentElement.lang = l;
-  ARRETS.forEach((id, i) => cartes[i].replaceChildren(...CARTES[id]().filter(Boolean))); for (const a of $('menu').querySelectorAll('a')) a.textContent = mots[a.hash.slice(1)]; [...$('lieux').children].forEach((a, i) => { a.textContent = C.LIEUX[VISITE[i]].nom; });
+  ARRETS.forEach((id, i) => cartes[i].replaceChildren(...CARTES[id]().filter(Boolean))); for (const a of $('menu').querySelectorAll('a')) a.textContent = mots[a.hash.slice(1)]; liens.forEach((a, i) => { a.textContent = C.LIEUX[VISITE[i]].nom; }); for (const g in GROUPES) $('groupe-' + g).textContent = mots[g];
   $('aide').textContent = mots.aide; $('fermer').textContent = mots.retour; $('langue').textContent = mots.autre; $('langue').lang = l === 'fr' ? 'en' : 'fr'; document.title = mots.titre; $('seule').textContent = mots.aPart; for (const [id, k] of [['menu', 'navMenu'], ['lieux', 'projets'], ['pins', 'navPins'], ['scene', 'scene']]) $(id).setAttribute('aria-label', mots[k]); dispatchEvent(new Event('langue'));
 }
 export const mot = k => mots[k], nomDe = id => C.LIEUX[id].nom;
@@ -72,7 +77,7 @@ function mesurer() {
   const id = ARRETS[k > .5 ? defilement.vers : i]; if (id === actif) return;
   actif = id; if (id !== 'enr') defilement.heure = null; const projets = VISITE.includes(id); document.body.classList.toggle('projets', projets);
   for (const a of $('menu').querySelectorAll('a')) a.hash === '#' + (projets ? 'projets' : id) ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current');
-  for (const a of $('lieux').children) if (a.hash === '#' + id) { a.setAttribute('aria-current', 'true'); if (etroit.matches) $('lieux').scrollTo({ left: a.offsetLeft - innerWidth / 2 + a.offsetWidth / 2, behavior: 'smooth' }); } else a.removeAttribute('aria-current');
+  for (const a of liens) if (a.hash === '#' + id) { a.setAttribute('aria-current', 'true'); if (etroit.matches) $('lieux').scrollTo({ left: a.offsetLeft - innerWidth / 2 + a.offsetWidth / 2, behavior: 'smooth' }); } else a.removeAttribute('aria-current');
   if (!defilement.planche) noter(id, true);
 }
 addEventListener('scroll', mesurer, { passive: true }); document.addEventListener('toggle', mesurer, true); addEventListener('resize', mesurer);

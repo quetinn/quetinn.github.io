@@ -41,17 +41,22 @@ h2{font-size:28px;line-height:1.18;margin:0 0 12px}h3{font-size:17px;line-height
 #langue{min-height:44px;padding:0 12px;margin-left:8px;border:2px solid var(--encre);border-radius:7px;background:none;font-weight:700}#langue[hidden]{display:none}
 .preuve{font-weight:700;font-size:20px;line-height:1.3}
 .bientot{display:inline-block;background:var(--or);font-weight:700;font-size:14px;padding:3px 10px;border-radius:5px;margin:0 0 12px}
-#parcours .carte{width:560px}#etapes{list-style:none;margin:22px 0 0;padding:0}
-#etapes li{position:relative;padding:0 0 24px 24px;border-left:2px solid var(--trait);margin-left:6px}
-#etapes li::before{content:"";position:absolute;left:-8px;top:6px;width:14px;height:14px;border-radius:50%;background:var(--or);border:3px solid var(--encre)}
-#etapes li:last-child{border-color:transparent;padding-bottom:0}#etapes p{margin:0 0 4px;font-size:16px}#etapes .quand{font-size:15px;color:var(--gris)}
+.groupe{font-size:14px;font-weight:700;color:var(--gris);margin:0 0 6px}.chaque{font-size:16px;color:var(--gris);margin:0}
+.petit .carte{width:390px;padding:22px 24px}.petit h2{font-size:22px;margin-bottom:8px}.petit .preuve{font-size:17px}
+#parcours .carte{width:560px}.rubrique{font-size:21px;margin:28px 0 10px;padding-top:18px;border-top:1px solid var(--trait)}
+.etapes{list-style:none;margin:0;padding:0}.etapes li{position:relative;padding:0 0 14px 24px;border-left:2px solid var(--trait);margin-left:6px}
+.etapes li::before{content:"";position:absolute;left:-8px;top:6px;width:14px;height:14px;border-radius:50%;background:var(--or);border:3px solid var(--encre)}
+.etapes li:last-child{border-color:transparent;padding-bottom:0}.etapes p{margin:0 0 8px;font-size:16px}
+.tete-etape{display:block;flex:1;font-weight:400;padding-right:32px}.tete-etape>*{display:block;line-height:1.4}.tete-etape .quand{font-size:15px;color:var(--gris)}.tete-etape strong{font-size:17px}
+.etapes details{margin:0;border:0;padding:0}.etapes summary{align-items:flex-start;font-size:16px;padding-bottom:6px;list-style:none}.etapes summary::-webkit-details-marker{display:none}.etapes summary .tete-etape{padding-right:8px}.etapes summary::before{order:2;flex:none;width:24px;text-align:center;margin-top:12px}
 .voir{display:inline-flex;align-items:center;min-height:44px;font-weight:700;font-size:16px;text-decoration:underline;text-decoration-color:var(--or);text-decoration-thickness:3px;text-underline-offset:5px}
-dl{margin:26px 0 0;border-top:1px solid var(--trait);padding-top:20px}dt{font-weight:700}dd{margin:0 0 12px;color:#2c424a}
+dl{margin:0}dt{font-weight:700}dd{margin:0 0 12px;color:#2c424a}
 details{margin:18px 0 6px;border-top:1px solid var(--trait);padding-top:6px}details summary{display:flex;align-items:center;min-height:44px;font-weight:700;font-size:16px;cursor:pointer}details summary::before{content:'+';width:24px;font-size:22px;line-height:1}details[open] summary::before{content:'−'}details h3{margin:10px 0 2px}details p{font-size:15px;margin:0 0 8px}
 #courbes{display:block;width:100%;height:84px;background:#10262e;border-radius:6px}#heure{width:100%;height:44px;margin:0;accent-color:var(--encre)}
 #legende span{white-space:nowrap;margin-right:14px}#legende i{display:inline-block;width:14px;height:9px;margin-right:6px}
 #lieux{position:fixed;z-index:4;right:var(--marge);top:48%;transform:translateY(-50%);display:flex;flex-direction:column;background:var(--carte);border-radius:10px;padding:6px;transition:opacity .25s,visibility .25s}
 #lieux a{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:7px;text-decoration:none;font-size:15px;white-space:nowrap}
+#lieux p{margin:0;padding:10px 14px 2px;font-size:13px;font-weight:700;color:var(--gris);max-width:190px;line-height:1.3}#lieux p:not(:first-child){border-top:1px solid var(--trait);margin-top:6px}
 #lieux a[aria-current]{background:var(--encre);color:#fff;font-weight:700}
 body:not(.projets) #lieux{opacity:0;visibility:hidden}
 #pins{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}
@@ -67,9 +72,9 @@ body:not(.projets) #lieux{opacity:0;visibility:hidden}
 #planche p{position:absolute;left:0;right:0;top:45%;text-align:center;padding:0 20px}#planche iframe{position:relative}
 @media(max-width:800px){:root{--marge:12px;--nav:52px}body{font-size:16px}
 #menu{padding:0 4px;gap:0}#menu b{display:none}#langue{padding:0 7px;margin:0 4px;font-size:13px}#menu a{flex:1;justify-content:center;padding:0 4px;font-size:15px}
-.carte,#profil .carte,#parcours .carte{width:auto;padding:20px 18px}#profil{padding-top:calc(var(--h)*.36)}
+.carte,#profil .carte,#parcours .carte,.petit .carte{width:auto;padding:20px 18px}.petit .carte{padding:16px 16px}.chaque{display:none}.petit h2{font-size:20px}#profil{padding-top:calc(var(--h)*.36)}
 h1{font-size:34px;margin-bottom:6px}.tete{gap:12px}.tete img{width:84px;height:105px}.phrase{font-size:17px;margin-bottom:12px}h2{font-size:23px}.preuve{font-size:18px}
-#lieux{left:0;right:0;top:var(--nav);transform:none;flex-direction:row;overflow-x:auto;border-radius:0;padding:0 8px;scrollbar-width:none;border-top:1px solid var(--trait)}#lieux a{flex:none;border-radius:0}
+#lieux{left:0;right:0;top:var(--nav);transform:none;flex-direction:row;overflow-x:auto;border-radius:0;padding:0 8px;scrollbar-width:none;border-top:1px solid var(--trait)}#lieux a{flex:none;border-radius:0}#lieux p{display:none}#lieux p:not(:first-child){display:block;flex:none;width:0;padding:0;margin:10px 6px;font-size:0;border:0;border-left:2px solid var(--gris)}
 #explorer{right:12px;bottom:auto;top:calc(var(--nav) + 10px);min-height:44px;padding:0 14px;font-size:14px}.projets #explorer{top:calc(var(--nav) + 55px)}.explore #explorer,.explore.projets #explorer{top:auto;bottom:24px;font-size:16px;min-height:50px}
 .lit:not(.explore) #explorer{visibility:hidden}
 #pins button{font-size:13px;min-height:30px;padding:0 9px}#pins button::before{inset:-7px}
