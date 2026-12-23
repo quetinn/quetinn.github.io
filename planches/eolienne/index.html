@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Éolienne cotée</title>
+<meta name="description" content="Modèle 3D interactif d'une éolienne Nordex N117/2400. On la fait tourner, on règle le vent, et on passe d'un paysage d'île à une planche technique avec ses cotes. Maquette 3D, dessin industriel, visionneuse Three.js.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>@font-face{font-family:B612;font-weight:400;font-display:swap;src:url(../../polices/b612-latin-400-normal.woff2) format('woff2')}@font-face{font-family:B612;font-weight:700;font-display:swap;src:url(../../polices/b612-latin-700-normal.woff2) format('woff2')}</style>
+<style>
+:root{color-scheme:light;--fond:#9cc3cc;--encre:#10262e;--carte:#f4f8f6;--actif:#10262e;--sur:#fff}
+body.planche{--fond:#eef1f4;--encre:#1b2a6b;--carte:#fff;--actif:#1b2a6b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.45 B612,Verdana,sans-serif;overflow:hidden;transition:background .5s}
+body.planche{background-image:linear-gradient(#dde3ea 1px,transparent 1px),linear-gradient(90deg,#dde3ea 1px,transparent 1px);background-size:32px 32px}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-4px}
+body:not(.planche)::before,body:not(.planche)::after{content:"";position:fixed;left:0;right:0;pointer-events:none;z-index:1}
+body:not(.planche)::before{top:0;height:190px;background:radial-gradient(ellipse 620px 190px at 0 0,rgba(238,246,250,.88),rgba(238,246,250,.55) 45%,rgba(238,246,250,0))}
+body:not(.planche)::after{bottom:0;height:150px;background:linear-gradient(0deg,rgba(238,246,250,.62),rgba(238,246,250,0))}
+body:not(.planche) canvas{background:#1d2a1c}
+header,#outils,aside{z-index:2}
+header{position:fixed;left:24px;top:20px;pointer-events:none;max-width:min(420px,calc(100% - 48px))}
+h1{font-size:clamp(24px,3.2vw,38px);line-height:1.08;margin:0 0 6px;font-weight:700}
+header p{margin:0;font-size:15px}
+#outils{position:fixed;left:24px;right:24px;bottom:20px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;pointer-events:none}
+fieldset{border:0;margin:0;padding:0;pointer-events:auto}
+legend{font-size:13px;padding:0 0 4px}
+.choix{display:flex;background:var(--carte);border-radius:6px;overflow:hidden}
+.choix label{position:relative;display:block}
+.choix input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.choix span{display:grid;place-items:center;min-height:44px;padding:0 14px;font-size:15px}
+.choix input:checked+span{background:var(--actif);color:var(--sur)}
+.choix input:focus-visible+span{outline:3px solid #e4002b;outline-offset:-3px}
+#vent{width:clamp(150px,18vw,230px);height:44px;margin:0;accent-color:var(--actif);display:block}
+.regle{background:var(--carte);border-radius:6px;padding:0 14px}
+#cotes{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#cotes b{position:absolute;left:0;top:0;white-space:nowrap;font-size:15px;color:#e4002b;background:#eef1f4;padding:1px 6px;border-radius:3px}
+#cotes b.est{color:#b35c00}
+#legende{position:fixed;right:24px;top:20px;background:#fff;border:2px solid var(--encre);padding:10px 14px;font-size:14px;max-width:260px}
+#legende p{margin:0;display:flex;gap:10px;align-items:center}
+#legende i{width:30px;border-top:2px solid #e4002b;flex:none}#legende i.est{border-top:2px dashed #e07a00}
+body.planche #note,body.planche #air,body:not(.planche) #legende,body:not(.planche) #cotes{display:none}
+#etat{position:fixed;left:24px;top:45%;font-size:16px}
+@media(max-width:700px){header{left:16px;top:14px}#outils{left:16px;right:16px;bottom:12px;gap:8px}.choix span{padding:0 10px;font-size:14px}#legende{right:16px;top:auto;bottom:212px;padding:6px 10px;font-size:13px}#cotes b{font-size:13px}}
+/* téléphone */@media(max-width:700px){#outils{gap:6px!important}#outils legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.choix{overflow-x:auto;scrollbar-width:none}.choix label{flex:none}h1{font-size:21px!important}header p{font-size:13px!important}#note{display:none}}
+</style>
+</head>
+<body>
+<canvas id="scene" tabindex="0" aria-label="Éolienne en 3D. Glisser pour tourner, molette ou pincement pour zoomer."></canvas>
+<div id="cotes" aria-hidden="true"></div>
+<header><h1>Éolienne Nordex N117/2400</h1><p>2,4 MW, parc de l’Hyrôme, Chemillé-en-Anjou</p><p id="note">Mât, nacelle et pales épaissis 1,6 fois pour rester lisibles</p></header>
+<aside id="legende"><p><i></i>Cote sourcée</p><p><i class="est"></i>Estimation</p></aside>
+<div id="outils">
+<fieldset id="mode"><legend>Rendu</legend><div class="choix"></div></fieldset>
+<fieldset id="vue"><legend>Vue</legend><div class="choix"></div></fieldset>
+<fieldset id="air"><label for="vent" id="lvent" style="font-size:13px;display:block;padding-bottom:4px">Vent</label><div class="regle"><input id="vent" type="range" min="0" max="25" step="1" value="9"></div></fieldset>
+</div>
+<p id="etat">Chargement du modèle 3D…</p>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module">
+addEventListener('error',()=>{document.getElementById('etat').textContent='Le modèle 3D n’a pas pu se charger. Recharge la page ou essaie un autre navigateur.'},true);
+</script>
+<script type="module" src="visionneuse.js"></script>
+</body>
+</html>
