@@ -6,6 +6,8 @@ import { EN_LIGNE, A_PART } from './reglages.js';
 import { LANGUES, MOTS } from './interface.js';
 import { JOURNEE as J } from './journee.js';
 
+// Dossier du site : la page anglaise vit dans en/, les fichiers restent à la racine.
+const RACINE = new URL('.', import.meta.url);
 const $ = i => document.getElementById(i), etroit = matchMedia('(max-width: 800px)');
 /** Garde « : », « ? » ou « % » sur la ligne du mot qui précède, en français. */
 const insecable = t => t.replace(/ (?=[:;?!%€»](?:[\s.,)]|$))/g, '\u00a0');
@@ -53,8 +55,8 @@ function mail() {
   return [el('p', adresse, { id: 'adresse' }), el('div', null, { className: 'paire' }, el('a', mots.ecrireMail, { href: 'mailto:' + adresse, className: 'lien' }), copier)];
 }
 /** Le CV se télécharge sur le site en ligne ; dans le prototype, le bouton l'explique. */
-function cv() { return EN_LIGNE ? el('a', mots.cv, { href: C.CV.fichier, download: C.CV.nom, className: 'lien second' }) : bouton(mots.cv, 'lien second', e => { e.target.textContent = mots.cvAttente; }); }
-$('page').append(...ARRETS.map(id => el('section', null, { id }, el('div', null, { className: 'carte' }))));
+function cv() { return EN_LIGNE ? el('a', mots.cv, { href: new URL(C.CV.fichier, RACINE).href, download: C.CV.nom, className: 'lien second' }) : bouton(mots.cv, 'lien second', e => { e.target.textContent = mots.cvAttente; }); }
+$('page').replaceChildren(...ARRETS.map(id => el('section', null, { id }, el('div', null, { className: 'carte' }))));
 $('lieux').append(...Object.entries(GROUPES).flatMap(([g, ids]) => [el('p', '', { id: 'groupe-' + g }), ...ids.filter(id => VISITE.includes(id)).map(id => lienVers(id, ''))]));
 const liens = [...$('lieux').querySelectorAll('a')]; for (const id of GROUPES.perso) if (VISITE.includes(id)) $(id).classList.add('petit');
 const cartes = ARRETS.map(id => $(id).firstElementChild);
@@ -65,9 +67,12 @@ async function parler(l) {
 }
 export const mot = k => mots[k], nomDe = id => C.LIEUX[id].nom;
 $('langue').hidden = LANGUES.length < 2;
-$('langue').addEventListener('click', async () => { const id = actif; await parler(LANGUES[(LANGUES.indexOf(langue) + 1) % LANGUES.length]); try { localStorage.setItem('langue', langue); } catch { /* sans mémoire */ } aller(id); });
-// Ordre : l'adresse (?lang=en, pratique pour partager), le dernier choix, puis la langue du navigateur.
-{ let l = navigator.language?.startsWith('fr') ? 'fr' : 'en'; try { l = new URLSearchParams(location.search).get('lang') ?? localStorage.getItem('langue') ?? l; } catch { /* sans mémoire */ } await parler(LANGUES.includes(l) ? l : 'fr'); }
+$('langue').addEventListener('click', async () => { const id = actif; await parler(LANGUES[(LANGUES.indexOf(langue) + 1) % LANGUES.length]); adresser(); try { localStorage.setItem('langue', langue); } catch { /* sans mémoire */ } aller(id); });
+/** Sur le site en ligne, chaque langue a son adresse : la racine en français, en/ en anglais. */
+function adresser() { if (EN_LIGNE) try { history.replaceState(null, '', new URL(langue === 'en' ? 'en/' : '', RACINE).pathname + location.hash); } catch { /* cadre restreint */ } }
+// Ordre : l'ancien ?lang=en, puis l'adresse en/. À la racine, le dernier choix, sinon le français (la langue du navigateur
+// n'est plus devinée : Google, qui lit en anglais, n'aurait jamais vu la page française).
+{ let l = document.documentElement.lang; try { l = new URLSearchParams(location.search).get('lang') ?? (l === 'en' ? l : localStorage.getItem('langue') ?? l); } catch { /* sans mémoire */ } await parler(LANGUES.includes(l) ? l : 'fr'); adresser(); }
 
 // --- Défilement : un arrêt commence quand sa carte entre franchement dans l'écran et finit quand elle est à moitié sortie
 function mesurer() {
@@ -99,8 +104,8 @@ addEventListener('popstate', () => { const nom = location.hash.slice(1); if (nom
 let retourA = null, hauteur = 0;
 function ouvrirPlanche(id) { retourA = document.activeElement; noter('planche-' + id, false); montrerPlanche(id); }
 function montrerPlanche(id) {
-  if (!DOSSIER[id] || defilement.planche === id) return; cacherPlanche(); hauteur = scrollY; defilement.planche = id; $('titre-planche').textContent = C.LIEUX[id].planche; $('seule').href = $('secours').href = A_PART[id] ?? `planches/${DOSSIER[id]}/`;
-  $('planche').append(el('iframe', null, { src: `planches/${DOSSIER[id]}/index.html`, title: C.LIEUX[id].planche })); $('planche').hidden = false; document.documentElement.style.overflow = 'hidden'; $('fermer').focus();
+  if (!DOSSIER[id] || defilement.planche === id) return; cacherPlanche(); hauteur = scrollY; defilement.planche = id; $('titre-planche').textContent = C.LIEUX[id].planche; $('seule').href = $('secours').href = A_PART[id] ?? new URL(`planches/${DOSSIER[id]}/`, RACINE).href;
+  $('planche').append(el('iframe', null, { src: new URL(`planches/${DOSSIER[id]}/index.html`, RACINE).href, title: C.LIEUX[id].planche })); $('planche').hidden = false; document.documentElement.style.overflow = 'hidden'; $('fermer').focus();
 }
 function cacherPlanche() { if (!defilement.planche) return; defilement.planche = null; $('planche').querySelector('iframe')?.remove(); $('planche').hidden = true; document.documentElement.style.overflow = ''; retourA?.focus({ preventScroll: true }); }
 $('fermer').addEventListener('click', () => { const id = defilement.planche; cacherPlanche(); if (id) noter(etapeDe(id), true); });
