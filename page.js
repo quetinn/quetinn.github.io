@@ -16,7 +16,7 @@ const bouton = (t, className, f) => { const b = el('button', t, { type: 'button'
 const { LIEUX, GROUPES } = FR; for (const [id, s] of Object.entries(SUPPLEMENTS)) Object.assign(LIEUX[id], s);
 export const VISITE = Object.values(GROUPES).flat().filter(id => !LIEUX[id].masque);
 let C = FR, langue = 'fr', mots = MOTS.fr, actif = null;
-const DOSSIER = { eolien: 'eolienne', solaire: 'panneau', maison: 'maison', batterie: 'batterie', gare: 'ter', labo: 'labo' };
+const DOSSIER = { eolien: 'eolienne', solaire: 'panneau', maison: 'maison', batterie: 'batterie', gare: 'ter', labo: 'labo', usine: 'usine' };
 /** « de » et « vers » : deux arrêts voisins ; « k » : l'avancée de l'un à l'autre, de 0 à 1. */
 export const etapeDe = id => LIEUX[id]?.etape ?? id;
 export const ARRETS = ['profil', ...VISITE, 'parcours', 'contact'], defilement = { de: 0, vers: 0, k: 0, heure: null, saut: 0, planche: null };
@@ -26,7 +26,7 @@ const externe = ([t, href], second) => el('a', t, { href, target: '_blank', rel:
 function projet(id) {
   const l = C.LIEUX[id];
   return [el('p', mots[GROUPES.perso.includes(id) ? 'perso' : 'recherche'], { className: 'groupe' }), l.prevu && el('p', mots.bientot, { className: 'bientot' }), el('h2', l.titre ?? l.projet), el('p', l.texte), l.preuve && el('p', l.preuve, { className: 'preuve' }), l.detail && el('details', null, {}, el('summary', mots.suite), ...l.detail.flatMap(([t, d]) => [el('h3', t), el('p', d)])), id === 'enr' && journee(),
-    l.outil && externe(l.outil), l.planche && bouton(mots.en3d + l.planche, 'lien' + (l.outil ? ' second' : ''), () => ouvrirPlanche(id)),
+    l.attente && el('p', l.attente, { className: 'bientot' }), l.outil && externe(l.outil), l.planche && bouton(mots.en3d + l.planche, 'lien' + (l.outil ? ' second' : ''), () => ouvrirPlanche(id)),
     l.planches && el('div', null, { className: 'machines' }, el('p', mots.machines3d), ...l.planches.map(m => bouton(C.LIEUX[m].nom, 'lien second', () => ouvrirPlanche(m))))];
 }
 function journee() {
