@@ -4,16 +4,18 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { creerMaison, cote, faitage, fleches, BILAN, COTES } from './maison.js';
+import { reperes, PLACE, TAILLES } from './equipements.js';
 
 import { creerDecor, creerPersonne, creerCloture, patiner, boite } from '../commun/decor.js';
 
 const $ = i => document.getElementById(i), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const fr = (v, d = 1) => v.toLocaleString('fr-FR', { maximumFractionDigits: d });
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
+const enCoupe = () => etat.vue === 'coupe' || etat.vue === 'equipements';
 const etat = { mode: 'ile', vue: 'ensemble', etape: 'avant' };
 const CHOIX = {
   mode: [['ile', 'Sur l’île'], ['pertes', 'Pertes de chaleur'], ['planche', 'Planche cotée']],
-  vue: [['ensemble', 'Ensemble'], ['facade', 'Façade'], ['coupe', 'Coupe'], ['arriere', 'Arrière']],
+  vue: [['ensemble', 'Ensemble'], ['facade', 'Façade'], ['coupe', 'Coupe'], ['equipements', 'Équipements'], ['arriere', 'Arrière']],
   etape: [['avant', 'Avant'], ['apres', 'Après']],
 };
 const POSTES = { toit: 'Toiture', murs: 'Murs', baies: 'Fenêtres', air: 'Air renouvelé', sol: 'Plancher bas', ponts: 'Ponts thermiques' };
@@ -48,7 +50,7 @@ const D = creerDecor({ rendu, scene, soleil, hemi: ciel, plat: 34, cote: 330, co
     c*=mix(.42,1.,smoothstep(-.1,1.1,bx(p,vec4(0.,0.,5.2,5.2))));`,
   nu: (x, z) => dans(x, z, -5.7, 5.7, -5.7, 5.7) || dans(x, z, -1.75, 3.55, 5, 8.3) || (z > 4 && z < 24.5 && Math.abs(x - (z < 7.2 ? -1.75 : z < 13 ? -1.75 - 2.75 * (z - 7.2) / 5.8 : -4.5 - (z - 13) / 11)) < (z < 13 ? .72 : 1.8)) || Math.abs(z - 27) < 3.3,
   haies: [...rangee(-16, -17, 17, -17, 1.9), ...rangee(-16, -17, -16, 21, 1.8), ...rangee(17, -17, 17, 21, .8, .5), [4.6, 6.4, .8], [5.6, 6.1, .6], [6.2, 5.2, .75], [-4.7, 6.2, .7], [-5.6, 6, .55], [-3.4, 6.1, .5], [6.3, -4, .9], [6.4, -2.6, .7]],
-  arbres: [[12.5, -11.5, 8.5], [21, -3, 7], [2.5, -21, 11], [-13, 3.5, 5.2], [-21, -6, 10], [22, -10, 11], [23, 8, 9], [-21, 12, 8.5], [-5, -27, 12], [12, -26, 10], [25, -24, 13], [-26, -22, 12, 'peuplier'], [-28, -19, 15, 'peuplier'], [-29.5, -15.5, 14, 'peuplier']],
+  arbres: [[11, -14.8, 8], [25, -17, 8], [2.5, -21, 11], [-13, 3.5, 5.2], [-21, -6, 10], [31, -20, 11], [32, 19, 9], [-21, 12, 8.5], [-5, -27, 12], [12, -26, 10], [25, -24, 13], [-26, -22, 12, 'peuplier'], [-28, -19, 15, 'peuplier'], [-29.5, -15.5, 14, 'peuplier']],
   bois: (x, z) => Math.abs(z - 27) < 6 ? 0 : z > 0 && Math.abs(x) < 60 && z < 75 ? 0 : .8, rBois: [46, 290], nBois: 300, herbe: { rayon: 27, haut: .085, n: 60000 } }), decor = D.groupe;
 { const pose = (g, m) => { const k = new THREE.Mesh(g, m); k.castShadow = k.receiveShadow = true; decor.add(k); return k; }, bois = patiner(new THREE.MeshStandardMaterial({ color: 0x9a7650, roughness: .8 }), .3, 5), metal = new THREE.MeshStandardMaterial({ color: 0x3d4a48, roughness: .5, metalness: .4 }), pierre = patiner(new THREE.MeshStandardMaterial({ color: 0xb9ab93, roughness: .95 }), .3, 4, .3);
   // salon de jardin, boîte aux lettres, muret sur la rue
@@ -87,7 +89,7 @@ function placerFlux() {
 }
 function construire() {
   if (T) { traits.forEach(o => o.removeFromParent()); scene.remove(T.groupe); T.liberer(); }
-  const coupe = etat.vue === 'coupe'; T = creerMaison({ etat: etat.etape, coupe: coupe ? -.75 : null }); scene.add(T.groupe);
+  const coupe = enCoupe(); T = creerMaison({ etat: etat.etape, coupe: coupe ? -.75 : null }); scene.add(T.groupe);
   departs = fleches(etat.etape).filter(([, p]) => !coupe || p.x < -.9);
   traits = []; const liste = []; [T.groupe, personne].forEach(g => g.traverse(o => { if (o.isMesh || o.userData.rangs) liste.push(o); }));
   for (const o of liste) { let k;
@@ -102,6 +104,7 @@ function construire() {
 const HACHE = { 'laine-murs': 0xf6d25a, 'laine-combles': 0xf6d25a, 'laine-sol': 0xf6d25a, dalle: 0xd5d9e2, chape: 0xd5d9e2, vitres: 0xd9eaf2, couverture: 0xf3d9cc };
 for (const n of ['canape', 'coussins', 'tapis', 'bibliotheque', 'lit', 'sommier', 'matelas', 'couette', 'revers', 'oreillers', 'tete-de-lit', 'armoire', 'chevet', 'abat-jour', 'feuilles', 'pot', 'suspension', 'table-basse', 'radiateur', 'cadre']) HACHE[n] = 0xe3e8f1;
 HACHE.parquet = 0xd5d9e2;
+Object.assign(HACHE, { 'eq-gris': 0xd5d9e2, 'eq-carter': 0xaab2c6, 'eq-ecran': 0x5b678f, 'eq-fer': 0x8b95b3, 'eq-cuivre': 0xe8c9b4, 'eq-laiton': 0xc9b48a, 'eq-rouge': 0xefd0c6, 'eq-gaine': 0xe3e8f1, 'eq-eau': 0xb8cfe6 });
 const aplats = Object.fromEntries(Object.entries(HACHE).map(([k, c]) => [k, Object.assign(papier.clone(), { color: new THREE.Color(c) })]));
 function habiller() {
   const p = enPlanche(), chaud = enPertes(), U = BILAN[etat.etape].U, M = T.materiaux;
@@ -110,7 +113,7 @@ function habiller() {
   else { M.enduit.color.set(0xf6f2e8); M.porte.color.set(0x4f7a63); M.tuile.color.set(0xc06a48); M.vitre.color.set(p ? 0x9fc4d3 : 0x2c3d45); }
   M.vitre.roughness = chaud ? .4 : .05; M.vitre.metalness = 0; M.vitre.envMapIntensity = 1.6;
   traits.forEach(o => { o.visible = p; }); D.activer(!p, chaud); if (cotes) cotes.visible = p; soleil.castShadow = !p; flux.visible = chaud;
-  personne.visible = !p && etat.vue !== 'coupe'; document.body.classList.toggle('planche', p); document.body.classList.toggle('pertes', chaud);
+  personne.visible = !p && !enCoupe(); document.body.classList.toggle('planche', p); document.body.classList.toggle('pertes', chaud);
 }
 
 // --- Cotes
@@ -133,7 +136,7 @@ function construireCotes() {
   if (cotes) { cotes.traverse(o => o.geometry?.dispose()); scene.remove(cotes); }
   $('cotes').replaceChildren(); etiquettes = []; cotes = new THREE.Group(); scene.add(cotes);
   const C = COTES, G = {}, B = cote(C) / 2, H = faitage(C), z = B + 1.1, est = true, sol = new LineMaterial({ color: ENCRE, linewidth: 2 });
-  for (const v of ['ensemble', 'facade', 'coupe', 'arriere']) { G[v] = new THREE.Group(); G[v].userData.vue = v; cotes.add(G[v]); }
+  for (const v of ['ensemble', 'facade', 'coupe', 'arriere', 'equipements']) { G[v] = new THREE.Group(); G[v].userData.vue = v; cotes.add(G[v]); }
   for (const [v, s] of [['facade', 1], ['arriere', -1]]) {
     const o = { est, parent: G[v], vues: [v] };
     coter(V(-B, -.9, s * z), V(B, -.9, s * z), `≈ ${fr(2 * B)} m`, { ...o, rappel: [V(-B, 0, s * z), V(-B, -1.1, s * z), V(B, 0, s * z), V(B, -1.1, s * z)] });
@@ -155,14 +158,29 @@ function construireCotes() {
       noter(V(x, 1.2, -I + C.laineMurs / 2), V(x, 1.2, -B - 2), `laine ${fr(C.laineMurs * 100)} cm`, o);
       noter(V(x, y0 - .11, -B + 1.2), V(x, .45, -B - 2), `laine ${fr(C.lainePlancher * 100)} cm`, o);
     } }
+  if (etat.etape === 'apres') { // hauteurs des appareils, les mêmes que dans RénoSim
+    const x = -.5, S = C.sol + .015, o = { parent: G.equipements, vues: ['equipements'] }, cm = v => `${fr(v * 100)} cm`;
+    coter(V(x, S, PLACE.ballon + .02), V(x, S + TAILLES.ballon[1], PLACE.ballon + .02), cm(TAILLES.ballon[1]), { ...o, t: .22 });
+    coter(V(x, S + .9, PLACE.module + .32), V(x, S + .9 + TAILLES.module[1], PLACE.module + .32), cm(TAILLES.module[1]), o);
+    coter(V(x, .14, -B - .95), V(x, .14 + TAILLES.exterieur[1], -B - .95), cm(TAILLES.exterieur[1]), o);
+  }
   voirCotes(); cotes.visible = enPlanche();
 }
 function voirCotes() { cotes.children.forEach(g => { g.visible = g.userData.vue === etat.vue; }); }
 
+// --- Noms des équipements, en coupe
+const noms = document.createElement('div'); noms.id = 'noms'; document.body.insertBefore(noms, $('cotes'));
+let marques = [];
+function nommer() {
+  const C = COTES, l = enCoupe() && !enPertes() && !(enPlanche() && etat.vue === 'coupe') ? reperes({ coupe: -.75, apres: etat.etape === 'apres', sol: C.sol + .015, plafond: C.sol + C.hauteurPiece, laine: C.laineCombles, nord: cote(C) / 2 }) : [];
+  marques = l.map(([texte, p, q]) => { const el = document.createElement('span'), trait = document.createElement('i'); el.textContent = texte; return { el, trait, p: V(...p), q: V(...q) }; }); noms.replaceChildren(...marques.map(m => m.trait), ...marques.map(m => m.el));
+  document.body.classList.toggle('proche', etat.vue === 'equipements');
+}
+
 // --- Caméra
 const VUES = {
-  ile: { ensemble: { cible: [0, 2.6, 0], dir: [.62, .17, 1], l: 11, h: 6 }, facade: { cible: [0, 2.6, 0], dir: [0, .06, 1], l: 8, h: 4 }, coupe: { cible: [-1.5, 2.6, 0], dir: [1, .22, .28], l: 8, h: 4.2 }, arriere: { cible: [0, 2.3, 0], dir: [-.6, .24, -1], l: 10, h: 5 } },
-  planche: { ensemble: { cible: [0, 2.2, 0], dir: [.62, .42, 1], l: 10.5, h: 5.8 }, facade: { cible: [0, 2.8, 0], dir: [0, 0, 1], l: 8.2, h: 4.7 }, coupe: { cible: [0, 2.7, -.3], dir: [1, 0, 0], l: 8.8, h: 3.6 }, arriere: { cible: [0, 2.8, 0], dir: [0, 0, -1], l: 8.2, h: 4.7 } },
+  ile: { ensemble: { cible: [0, 2.6, 0], dir: [.62, .17, 1], l: 11, h: 6 }, facade: { cible: [0, 2.6, 0], dir: [0, .06, 1], l: 8, h: 4 }, coupe: { cible: [-1.5, 2.6, 0], dir: [1, .22, .28], l: 8, h: 4.2 }, arriere: { cible: [0, 2.3, 0], dir: [-.6, .24, -1], l: 10, h: 5 }, equipements: { cible: [-1.8, 1.95, -3.9], dir: [1, .16, .12], l: 3.4, h: 2.9 } },
+  planche: { ensemble: { cible: [0, 2.2, 0], dir: [.62, .42, 1], l: 10.5, h: 5.8 }, facade: { cible: [0, 2.8, 0], dir: [0, 0, 1], l: 8.2, h: 4.7 }, coupe: { cible: [0, 2.7, -.3], dir: [1, 0, 0], l: 8.8, h: 3.6 }, arriere: { cible: [0, 2.8, 0], dir: [0, 0, -1], l: 8.2, h: 4.7 }, equipements: { cible: [0, 1.95, -3.9], dir: [1, 0, 0], l: 3.4, h: 2.9 } },
 };
 VUES.pertes = VUES.ile;
 let trajet = null;
@@ -184,9 +202,9 @@ function taille() { const w = innerWidth, h = innerHeight; rendu.setPixelRatio(M
 addEventListener('resize', taille);
 
 function appliquer(quoi) {
-  const refaire = quoi === 'etape' || (quoi === 'vue' && (etat.vue === 'coupe') !== coupee);
-  if (refaire) { construire(); construireCotes(); } coupee = etat.vue === 'coupe';
-  habiller(); voirCotes(); direBilan(); if (quoi !== 'etape') cadrer(false);
+  const refaire = quoi === 'etape' || (quoi === 'vue' && enCoupe() !== coupee);
+  if (refaire) { construire(); construireCotes(); } coupee = enCoupe();
+  habiller(); voirCotes(); nommer(); direBilan(); if (quoi !== 'etape') cadrer(false);
 }
 let coupee = false;
 
@@ -195,6 +213,14 @@ function image(dt) {
   if (trajet) { trajet.t = Math.min(1, trajet.t + dt / .9); const k = 1 - (1 - trajet.t) ** 3; camera.position.lerpVectors(trajet.pos, trajet.but.pos, k); orbite.target.lerpVectors(trajet.cible, trajet.but.cible, k); if (trajet.t === 1) trajet = null; }
   temps += dt; if (T.helice) T.helice.rotation.z -= calme.matches ? 0 : dt * 5; if (flux.visible) placerFlux();
   orbite.update(); D.image(calme.matches ? 0 : dt, camera, dt); proj(); rendu.render(scene, camera);
+  const pris = [];
+  for (const m of marques) {
+    const ecran = p => { tmp.copy(p).project(camera); return [(tmp.x + 1) / 2 * innerWidth, (1 - tmp.y) / 2 * innerHeight]; }, demi = m.el.offsetWidth / 2 + 8, ht = m.el.offsetHeight + 4, [x0, y0] = ecran(m.p), [xq, yq] = ecran(m.q), x1 = THREE.MathUtils.clamp(xq, demi, innerWidth - demi); let y1 = yq;
+    for (const [x, y, d] of pris) if (Math.abs(x - x1) < d + demi - 8 && Math.abs(y - y1) < ht) y1 = y + ht; // deux noms ne se recouvrent pas
+    pris.push([x1, y1, demi]);
+    m.el.style.transform = `translate(${x1.toFixed(1)}px,${y1.toFixed(1)}px) translate(-50%,-50%)`;
+    m.trait.style.width = Math.hypot(x1 - x0, y1 - y0).toFixed(1) + 'px'; m.trait.style.transform = `translate(${x0.toFixed(1)}px,${y0.toFixed(1)}px) rotate(${Math.atan2(y1 - y0, x1 - x0).toFixed(4)}rad)`;
+  }
   if (enPlanche()) {
     const u = camera.position.distanceTo(orbite.target) * Math.tan(camera.fov * Math.PI / 360) / innerHeight * 2;
     cotes.traverse(o => { if (!o.userData.pointe) return; const s = 6 * u / (o.parent.scale.x || 1); o.scale.setScalar(s); o.position.copy(o.userData.pointe[0]).addScaledVector(o.userData.pointe[1], -s); });

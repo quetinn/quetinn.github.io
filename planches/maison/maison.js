@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { creerMeubles } from './meubles.js';
+import { creerEquipements, uniteExterieure, PLACE } from './equipements.js';
 
 export const COTES = {
   interieur: 10,       // RénoSim : plan carré de 100 m²
@@ -153,22 +154,19 @@ export function creerMaison({ cotes = COTES, etat = 'apres', coupe = null } = {}
     const c = [1.4, 2]; ajouter(boite(...c, haut - .7, haut + .65, -.75, -.25), M.souche, 'cheminee'); ajouter(boite(c[0] - .05, c[1] + .05, haut + .65, haut + .73, -.8, -.2), M.beton, 'chapeau');
   }
 
-  // --- Mobilier : seulement en coupe, là où l'intérieur se voit
-  let mobilier = null; if (coupe !== null) { mobilier = creerMeubles({ bord: I - (apres ? C.laineMurs + .013 : 0), coupe, sol: C.sol, plafond: yp }); groupe.add(mobilier.groupe); }
-
   // --- Pompe à chaleur, au nord
-  let helice = null;
+  let helice = null, vannes = []; const MP = {};
   if (apres) {
-    const p = new THREE.Group(); p.name = 'pac'; p.position.set(-1.75, 0, -B - .62); p.rotation.y = Math.PI; groupe.add(p);
-    ajouter(boite(-.62, .62, -.02, .08, -.28, .28), M.beton, 'socle', p); for (const s of [-1, 1]) ajouter(boite(s * .4 - .05, s * .4 + .05, .08, .16, -.2, .2), M.sombre, 'pied', p);
-    ajouter(boite(-.55, .55, .16, 1.16, -.19, .19), M.blanc, 'caisson', p);
-    const disque = ajouter(new THREE.CircleGeometry(.36, 48).translate(-.12, .66, .192), M.sombre, 'fond', p, { sansTrait: true }); disque.castShadow = false;
-    helice = new THREE.Group(); helice.position.set(-.12, .66, .2); p.add(helice);
-    for (let i = 0; i < 3; i++) { const f = ajouter(new THREE.CircleGeometry(.33, 12, 0, .9), M.zinc, 'pale', helice, { sansTrait: true }); f.rotation.z = i * 2 * Math.PI / 3; f.castShadow = false; }
-    for (const r of [.1, .19, .28, .37]) ajouter(new THREE.TorusGeometry(r, .007, 6, 48).translate(-.12, .66, .215), M.zinc, 'grille', p, { sansTrait: true });
-    ajouter(boite(-.4, -.28, .4, .52, -.45, -.19), M.zinc, 'liaison', p);
+    const u = uniteExterieure(MP), p = u.groupe; p.position.set(PLACE.exterieur, 0, -B - .62); p.rotation.y = Math.PI; groupe.add(p); helice = u.helice; p.updateMatrixWorld(true);
+    vannes = u.vannes.y.map(y => p.localToWorld(new THREE.Vector3(u.vannes.x, y, u.vannes.z)).toArray());
   }
-  return { groupe, materiaux: M, helice, cotes: C, etat, liberer() { groupe.traverse(o => o.geometry?.dispose()); Object.values(M).forEach(m => m.dispose()); mobilier?.liberer(); } };
+
+  // --- Mobilier et équipements : seulement en coupe, là où l'intérieur se voit
+  let mobilier = null, equipements = null; if (coupe !== null) {
+    const bord = I - (apres ? C.laineMurs + .013 : 0); mobilier = creerMeubles({ bord, coupe, sol: C.sol, plafond: yp });
+    equipements = creerEquipements({ apres, bord, nord: B, coupe, sol: C.sol, plafond: yp, toit: z => haut - Math.abs(z) * tan + .12, laine: C.laineCombles, vannes }); groupe.add(mobilier.groupe, equipements.groupe);
+  }
+  return { groupe, materiaux: M, helice, cotes: C, etat, liberer() { groupe.traverse(o => o.geometry?.dispose()); Object.values(M).forEach(m => m.dispose()); Object.values(MP).forEach(m => m.dispose()); mobilier?.liberer(); equipements?.liberer(); } };
 }
 
 /** Départs des flèches de chaleur : [position, direction], une flèche pour 10 W/K. */
